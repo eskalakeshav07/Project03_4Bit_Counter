@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4-Bit Counter Live Demo</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    font-family: Consolas, "Courier New", monospace;
+    background: #f5f5f5;
+    margin: 0;
+    padding: 30px;
+    color: #333;
+}
+.container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+h1 { color: #2c3e50; text-align: center; margin-bottom: 10px; }
+.warn {
+    background: #fdeaea;
+    border-left: 4px solid #e74c3c;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 4px;
+    color: #c0392b;
+    font-size: 14px;
+}
+.display {
+    background: #1e1e1e;
+    color: #00ff00;
+    padding: 20px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 48px;
+    margin-bottom: 10px;
+    min-height: 80px;
+}
+.binary {
+    text-align: center;
+    font-size: 22px;
+    color: #2980b9;
+    margin-bottom: 24px;
+    letter-spacing: 6px;
+}
+.controls {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+button {
+    padding: 12px 24px;
+    font-size: 16px;
+    font-family: inherit;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+button:active { transform: scale(0.95); }
+.btn-reset { background: #e74c3c; color: white; }
+.btn-reset:hover { background: #c0392b; }
+.btn-clock { background: #3498db; color: white; min-width: 150px; }
+.btn-clock:hover { background: #2980b9; }
+.btn-auto { background: #27ae60; color: white; min-width: 150px; }
+.btn-auto:hover { background: #229954; }
+.btn-stop { background: #e67e22; }
+.btn-stop:hover { background: #d35400; }
+.info {
+    background: #ecf0f1;
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+}
+.info h2 { margin-top: 0; color: #2c3e50; font-size: 18px; }
+.row { margin-bottom: 10px; }
+.label { font-weight: bold; color: #2c3e50; }
+.value { color: #2980b9; font-weight: bold; }
+.bitcells { display: flex; gap: 8px; margin: 10px 0 4px; }
+.bit {
+    width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: bold;
+    border-radius: 6px;
+    border: 2px solid #bdc3c7;
+    background: #ffffff;
+    color: #7f8c8d;
+}
+.bit.on { background: #3498db; color: white; border-color: #2980b9; }
+.bitlabel { width: 48px; text-align: center; font-size: 12px; color: #555; }
+.footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 2px solid #bdc3c7;
+    text-align: center;
+    font-size: 14px;
+    color: #7f8c8d;
+}
+.small { font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>4-Bit Counter Live Demo</h1>
+
+<div class="warn">
+Open this file in <b>Chrome / Edge / Firefox</b> by double-clicking <code>simulation.html</code> in File Explorer.<br>
+The Claude preview pane on the right can block buttons — always test in the real browser window.
+</div>
+
+<div class="display" id="display">0</div>
+<div class="binary" id="binaryDisplay">0000</div>
+
+<div class="controls">
+<button class="btn-reset" id="btnReset" type="button">RESET</button>
+<button class="btn-clock" id="btnClock" type="button">CLOCK STEP</button>
+<button class="btn-auto" id="btnAuto" type="button">AUTO COUNT</button>
+</div>
+
+<div class="info">
+<h2>Live Values</h2>
+<div class="row"><span class="label">Current count (decimal):</span> <span class="value" id="countVal">0</span></div>
+<div class="row"><span class="label">Count in binary [3:0]:</span> <span class="value" id="binVal">0000</span></div>
+<div class="row"><span class="label">Reset active:</span> <span class="value" id="resetVal">No</span></div>
+<div class="row"><span class="label">Clock steps taken:</span> <span class="value" id="clkVal">0</span></div>
+<div class="bitcells" id="bitcells"></div>
+<div class="small">Bits shown left to right = Q3 Q2 Q1 Q0 (most significant to least significant).</div>
+</div>
+
+<div class="info">
+<h2>How to Test</h2>
+<ol>
+<li>Click <b>RESET</b> — count goes back to 0.</li>
+<li>Click <b>CLOCK STEP</b> repeatedly — count increments by 1 each time: 0 &rarr; 1 &rarr; 2 &rarr; ... &rarr; 15 &rarr; 0.</li>
+<li>Click <b>AUTO COUNT</b> — count increments automatically every 500 ms. Click again to stop.</li>
+<li>Keyboard also works: <b>R</b> = reset, <b>Space</b> or <b>C</b> = one clock step, <b>A</b> = auto on/off.</li>
+</ol>
+<p class="small">This matches the Verilog exactly: rising-edge clock, synchronous reset to 0, count+1 &amp; 0xF wrap.</p>
+</div>
+
+<div class="footer">
+4-Bit Counter — Minor Project 3 | Verilog RTL: <code>rtl/counter.v</code> | Testbench: <code>tb/counter_tb.v</code>
+</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var count = 0;
+  var resetActive = false;
+  var clkSteps = 0;
+  var autoRunning = false;
+  var autoTimer = null;
+
+  var display = document.getElementById("display");
+  var binaryDisplay = document.getElementById("binaryDisplay");
+  var countVal = document.getElementById("countVal");
+  var binVal = document.getElementById("binVal");
+  var resetVal = document.getElementById("resetVal");
+  var clkVal = document.getElementById("clkVal");
+  var btnReset = document.getElementById("btnReset");
+  var btnClock = document.getElementById("btnClock");
+  var btnAuto = document.getElementById("btnAuto");
+  var bitcells = document.getElementById("bitcells");
+
+  // Build Q3 Q2 Q1 Q0 cells
+  var bitEls = [];
+  for (var b = 3; b >= 0; b--) {
+    var cell = document.createElement("div");
+    cell.className = "bit";
+    cell.textContent = "0";
+    bitcells.appendChild(cell);
+    bitEls.push(cell);
+  }
+
+  function bin4(n) {
+    var s = (n & 0xF).toString(2);
+    while (s.length < 4) { s = "0" + s; }
+    return s;
+  }
+
+  function updateUI() {
+    var v = count & 0xF;
+    var bin = bin4(v);
+    display.textContent = v;
+    binaryDisplay.textContent = bin;
+    countVal.textContent = v;
+    binVal.textContent = bin;
+    resetVal.textContent = resetActive ? "Yes" : "No";
+    clkVal.textContent = clkSteps;
+    for (var i = 0; i < 4; i++) {
+      var idx = 3 - i; // bitEls[0] = Q3
+      var on = (bin.charAt(i) === "1");
+      bitEls[i].textContent = on ? "1" : "0";
+      bitEls[i].className = on ? "bit on" : "bit";
+    }
+  }
+
+  function stopAuto() {
+    autoRunning = false;
+    if (autoTimer !== null) { clearInterval(autoTimer); autoTimer = null; }
+    btnAuto.textContent = "AUTO COUNT";
+    btnAuto.className = "btn-auto";
+  }
+
+  function resetCounter() {
+    count = 0;
+    resetActive = true;
+    clkSteps = 0;
+    stopAuto();
+    updateUI();
+    setTimeout(function () { resetActive = false; updateUI(); }, 120);
+  }
+
+  function stepClock() {
+    if (!resetActive) {
+      count = (count + 1) & 0xF;
+      clkSteps++;
+    }
+    updateUI();
+  }
+
+  function toggleAuto() {
+    if (autoRunning) {
+      stopAuto();
+    } else {
+      autoRunning = true;
+      btnAuto.textContent = "STOP AUTO";
+      btnAuto.className = "btn-auto btn-stop";
+      autoTimer = setInterval(function () {
+        if (!resetActive) {
+          count = (count + 1) & 0xF;
+          clkSteps++;
+          updateUI();
+        }
+      }, 500);
+    }
+  }
+
+  btnReset.addEventListener("click", function () { resetCounter(); });
+  btnClock.addEventListener("click", function () { stepClock(); });
+  btnAuto.addEventListener("click", function () { toggleAuto(); });
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "r" || k === "R") { resetCounter(); }
+    else if (k === " " || k === "c" || k === "C") { e.preventDefault(); stepClock(); }
+    else if (k === "a" || k === "A") { toggleAuto(); }
+  });
+
+  updateUI();
+})();
+</script>
+</body>
+</html>
